@@ -63,6 +63,11 @@ helm upgrade lgtm promptlylabs/lgtm -n observability \
 
 Sub-chart values pass through under their top-level key (`loki.*`, `grafana.*`, `kube-prometheus-stack.*`, …) — see each upstream chart's documentation. The umbrella's own keys:
 
+> **Changed in 0.41.0** — Grafana links logs and traces by trace id, not only by labels and k8s tags. No values need changing.
+>
+> - **Trace → logs searches for the trace id** (`lgtm.datasources.tempo.tracesToLogs.mode: traceId`, the new default). The Tempo datasource used to filter Loki on the span's `k8s.namespace.name` / `k8s.pod.name`, so a trace without those resource attributes had no logs link. That covers any app whose own collector doesn't add k8s metadata, or strips it on purpose. The link now runs `{service_name=~".+"} |= "<trace id>"` over the span's time ±1h, which finds every log line that carries the id, wherever it came from. Override the LogQL with `lgtm.datasources.tempo.tracesToLogs.query`, in plain Grafana syntax (`${__trace.traceId}`; the chart escapes `$` for the provisioning file). **To get the previous link back**, set `lgtm.datasources.tempo.tracesToLogs.mode: tags`.
+> - **Log → trace also reads the id from the line.** The Loki `TraceID` derived field only matches a `trace_id` label or structured metadata, and the node collector promotes only camelCase `traceId` from JSON bodies. So a stdout JSON logger writing `"trace_id":"…"` (pino, for example) got no link. A second derived field, `TraceID (line)`, matches JSON (`"trace_id": "…"`, `"traceId": "…"`) and logfmt (`trace_id=…`, `traceID=…`) ids in the line. A line where both match (OTLP logs, or JSON with `traceId`) shows **two** "View Trace" links, one per field, opening the same trace. The Loki plugin matches a group of same-named derived fields with only the first one's matcher, so a label and a line matcher can't be merged into one.
+
 > **Changed in 0.27.0** (ADR-0019) — the collector CRs no longer inherit two operator defaults. No values need changing, but read the cleanup step.
 >
 > - **Operator NetworkPolicies are off on every collector CR** (`collectors.operatorNetworkPolicies.enabled: false`). The operator's admission webhook stamps `spec.networkPolicy.enabled: true` onto any CR that leaves it unset. The target-allocator policy that follows admits any source and allows egress only to the apiserver endpoint IPs the operator read at startup, as `ipBlock`s. On Cilium those IPs carry reserved identities that `ipBlock` rules never match, so the allocator cannot reach the apiserver and crashloops, and every ServiceMonitor/PodMonitor scrape stops. The cluster collector's own fence (`collectors.cluster.targetAllocator.networkPolicy`) is unchanged.
@@ -97,6 +102,8 @@ Sub-chart values pass through under their top-level key (`loki.*`, `grafana.*`, 
 | `lgtm.clusterDomain` | `cluster.local` | Cluster DNS domain for computed endpoints |
 | `lgtm.endpoints.*` | `""` (computed) | Override per-component endpoints (external Prometheus etc.) |
 | `lgtm.datasources.enabled` | `true` | Provision the correlated Grafana datasources |
+| `lgtm.datasources.tempo.tracesToLogs.mode` | `traceId` | Tempo trace → logs link: `traceId` searches Loki for the trace id (`query`); `tags` filters on the span's `k8s.namespace.name` / `k8s.pod.name` (pre-0.41) |
+| `lgtm.datasources.tempo.tracesToLogs.query` | `{service_name=~".+"} \|= "${__trace.traceId}"` | LogQL for mode `traceId`, in plain Grafana syntax (the chart escapes `$`) |
 | `lgtm.dashboards.enabled` | `true` | Provision the shipped dashboards (each gated on the component it observes) |
 | `lgtm.dashboards.folder` | `Platform` | Grafana folder for the shipped dashboards |
 | `lgtm.dashboards.exclude` | `[]` | Skip dashboards by basename (e.g. `[loki, prometheus, otel-collector, grafana, tempo, pyroscope, otel-karpenter-nap]`) |

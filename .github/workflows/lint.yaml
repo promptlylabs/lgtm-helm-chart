@@ -328,6 +328,33 @@ jobs:
               --set lgtm.endpoints.loki=http://loki.example:3100 \
               --show-only templates/grafana/datasources.yaml | grep -q 'targetUID: loki' \
             || { echo "an external Loki endpoint should keep the metrics-to-logs correlations"; exit 1; }
+
+          # Trace-id links: Loki derives the id from the label AND the line;
+          # Tempo's trace-to-logs searches for the id by default (mode traceId)
+          # and filters on k8s tags only with mode tags. The grep runs on the
+          # raw ConfigMap text, so an unescaped $ (Grafana would expand it as
+          # an env var at provisioning) fails here.
+          ds() {
+            helm template lgtm charts/lgtm/ --namespace observability "$@" \
+              --show-only templates/grafana/datasources.yaml
+          }
+          out=$(ds)
+          for want in 'name: TraceID' 'name: "TraceID (line)"' 'matcherType: regex' \
+                      'customQuery: true' \
+                      'query: '"'"'{service_name=~".+"} |= "$${__trace.traceId}"'"'"; do
+            grep -qF -- "$want" <<<"$out" || { echo "default datasources lack: $want"; exit 1; }
+          done
+          ! grep -q 'key: "k8s.pod.name"' <<<"$out" \
+            || { echo "mode traceId should not render the k8s tag mapping"; exit 1; }
+          out=$(ds --set lgtm.datasources.tempo.tracesToLogs.mode=tags)
+          grep -q 'key: "k8s.pod.name"' <<<"$out" && ! grep -q 'customQuery' <<<"$out" \
+            || { echo "mode tags should render the k8s tag mapping and no custom query"; exit 1; }
+          ! ds --set tempo.enabled=false | grep -q 'derivedFields' \
+            || { echo "derived trace links should go with Tempo"; exit 1; }
+          ! ds --set loki.enabled=false | grep -q 'tracesToLogsV2' \
+            || { echo "trace-to-logs should go with Loki"; exit 1; }
+          ! ds --set lgtm.datasources.tempo.tracesToLogs.mode=bogus >/dev/null 2>&1 \
+            || { echo "the schema should reject an unknown tracesToLogs.mode"; exit 1; }
           echo "datasource links OK"
 
       - name: Set up kubeconform

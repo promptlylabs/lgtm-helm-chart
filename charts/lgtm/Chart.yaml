@@ -6,7 +6,7 @@ description: >-
   operator-managed collectors, with correlated datasources and OTel-native
   dashboards included. One install per cluster.
 type: application
-version: 0.40.1
+version: 0.41.0
 # The stack has no single app version; each component carries its own.
 appVersion: "2026.06"
 kubeVersion: ">=1.25.0-0"
@@ -77,3 +77,23 @@ annotations:
   # relies on the auto-generated GitHub release notes, since most releases are
   # automated (Renovate, ADR-0008). ArtifactHub shows the list for whichever
   # version carries it, so the release after such a one drops it again.
+  artifacthub.io/changes: |
+    - kind: changed
+      description: >-
+        Grafana's Tempo trace-to-logs link now searches Loki for the trace id
+        ({service_name=~".+"} |= "<trace id>", span time ±1h) instead of
+        filtering on k8s.namespace.name / k8s.pod.name, so traces without k8s
+        resource attributes link to their logs too. To restore the previous
+        link, set lgtm.datasources.tempo.tracesToLogs.mode: tags.
+    - kind: added
+      description: >-
+        lgtm.datasources.tempo.tracesToLogs.mode (traceId | tags) and
+        lgtm.datasources.tempo.tracesToLogs.query (the LogQL for mode traceId,
+        in plain Grafana syntax; the chart escapes $).
+    - kind: fixed
+      description: >-
+        Log-to-trace links for logs that carry the trace id only in the line.
+        A new Loki derived field, "TraceID (line)", reads JSON ("trace_id",
+        "traceId") and logfmt (trace_id=, traceID=) ids next to the existing
+        trace_id label field. A line that matches both shows two View Trace
+        links: the Loki plugin cannot merge a label and a line matcher.

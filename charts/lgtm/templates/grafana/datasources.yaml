@@ -12,6 +12,16 @@ datasource (correlations, exemplars, derived fields, traces-to-*) follows the
 same condition for its target. A correlation whose targetUID does not exist
 fails provisioning outright and Grafana exits at startup (#59); the jsonData
 links would only render dead buttons, but they are gated the same way.
+
+Loki carries two trace-id derived fields on purpose. The Loki plugin groups
+derived fields by name and matches with only the FIRST config of a group, so a
+label matcher and a line regex cannot share a name — the regex would never run.
+With distinct names, a line that matches both (the collector promoted the id to
+structured metadata and the body still holds it) shows two "View Trace" links.
+
+lgtm.datasources.tempo.tracesToLogs.query is written in plain Grafana syntax
+(single $) and escaped to $$ here, so every literal $ still reaches the file
+escaped.
 */ -}}
 {{- if .Values.lgtm.datasources.enabled }}
 {{- $prometheus := or (index .Values "kube-prometheus-stack" "enabled") .Values.lgtm.endpoints.prometheus }}
@@ -102,6 +112,16 @@ data:
               name: TraceID
               url: "$${__value.raw}"
               urlDisplayLabel: "View Trace"
+            # The trace id inside the line — JSON ("trace_id": "…", "traceId": "…")
+            # or logfmt (trace_id=…, traceID=…) — for logs whose id never became
+            # a label: stdout JSON loggers like pino write snake_case trace_id,
+            # which the node collector does not promote.
+            - datasourceUid: tempo
+              matcherType: regex
+              matcherRegex: '(?:"trace_?[iI]d"\s*:\s*"|\btrace_?[iI][dD]=)([0-9a-f]{32})'
+              name: "TraceID (line)"
+              url: "$${__value.raw}"
+              urlDisplayLabel: "View Trace"
           {{- end }}
         {{- if $prometheus }}
         correlations:
@@ -162,13 +182,24 @@ data:
             spanEndTimeShift: "1h"
             filterByTraceID: false
             filterBySpanID: false
-            # service.name omitted — trace service names don't match log labels
-            # (they come from different sources)
+            {{- $t2l := .Values.lgtm.datasources.tempo.tracesToLogs }}
+            {{- if eq $t2l.mode "tags" }}
+            # mode: tags — filter on the span's k8s resource attributes. Traces
+            # without them (collectors that skip or strip k8s metadata) get no
+            # link. service.name omitted — trace service names don't match log
+            # labels (they come from different sources).
             tags:
               - key: "k8s.namespace.name"
                 value: "k8s_namespace_name"
               - key: "k8s.pod.name"
                 value: "k8s_pod_name"
+            {{- else }}
+            # mode: traceId — search the logs for the trace id itself, which
+            # needs nothing from the span's resource attributes.
+            customQuery: true
+            # YAML single-quoted: a ' in the query is doubled to stay valid.
+            query: '{{ $t2l.query | replace "$" "$$" | replace "'" "''" }}'
+            {{- end }}
           {{- end }}
           {{- if $prometheus }}
           tracesToMetrics:
