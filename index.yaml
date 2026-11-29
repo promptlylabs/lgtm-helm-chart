@@ -3,6 +3,94 @@ entries:
   lgtm:
   - annotations:
       artifacthub.io/category: monitoring-logging
+      artifacthub.io/changes: |
+        - kind: changed
+          description: >-
+            Grafana's Tempo trace-to-logs link now searches Loki for the trace id
+            ({service_name=~".+"} |= "<trace id>", span time ±1h) instead of
+            filtering on k8s.namespace.name / k8s.pod.name, so traces without k8s
+            resource attributes link to their logs too. To restore the previous
+            link, set lgtm.datasources.tempo.tracesToLogs.mode: tags.
+        - kind: added
+          description: >-
+            lgtm.datasources.tempo.tracesToLogs.mode (traceId | tags) and
+            lgtm.datasources.tempo.tracesToLogs.query (the LogQL for mode traceId,
+            in plain Grafana syntax; the chart escapes $).
+        - kind: fixed
+          description: >-
+            Log-to-trace links for logs that carry the trace id only in the line.
+            A new Loki derived field, "TraceID (line)", reads JSON ("trace_id",
+            "traceId") and logfmt (trace_id=, traceID=) ids next to the existing
+            trace_id label field. A line that matches both shows two View Trace
+            links: the Loki plugin cannot merge a label and a line matcher.
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/links: |
+        - name: source
+          url: https://github.com/promptlylabs/lgtm-helm-chart
+        - name: support
+          url: https://github.com/promptlylabs/lgtm-helm-chart/issues
+      artifacthub.io/signKey: |
+        fingerprint: "B0E0D6CBC8F4077B7A29568708FCD164BF5D41C8"
+        url: https://promptlylabs.github.io/lgtm-helm-chart/pgp_keys.asc
+    apiVersion: v2
+    appVersion: "2026.06"
+    created: "2026-11-29T17:02:59.874348501Z"
+    dependencies:
+    - condition: kube-prometheus-stack.enabled
+      name: kube-prometheus-stack
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 93.3.0
+    - condition: grafana.enabled
+      name: grafana
+      repository: https://grafana-community.github.io/helm-charts
+      version: 14.4.1
+    - condition: loki.enabled
+      name: loki
+      repository: https://grafana-community.github.io/helm-charts
+      version: 21.2.3
+    - condition: tempo.enabled
+      name: tempo
+      repository: https://grafana-community.github.io/helm-charts
+      version: 3.2.1
+    - condition: pyroscope.enabled
+      name: pyroscope
+      repository: https://grafana.github.io/helm-charts
+      version: 2.4.3
+    - condition: opentelemetry-operator.enabled
+      name: opentelemetry-operator
+      repository: https://open-telemetry.github.io/opentelemetry-helm-charts
+      version: 0.129.0
+    description: An opinionated observability stack — Loki, Grafana, Tempo, Prometheus
+      and Pyroscope in single-binary mode, collected OpenTelemetry-natively by operator-managed
+      collectors, with correlated datasources and OTel-native dashboards included.
+      One install per cluster.
+    digest: a4c7c18063983250df92d61e1f5636923fc4d80f8bd3796e420ca02090eb14a9
+    home: https://github.com/promptlylabs/lgtm-helm-chart
+    icon: https://promptlylabs.github.io/lgtm-helm-chart/logo.png
+    keywords:
+    - observability
+    - lgtm
+    - loki
+    - grafana
+    - tempo
+    - prometheus
+    - pyroscope
+    - opentelemetry
+    - profiling
+    - tracing
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: Promptly Labs
+      url: https://github.com/promptlylabs
+    name: lgtm
+    sources:
+    - https://github.com/promptlylabs/lgtm-helm-chart
+    type: application
+    urls:
+    - https://github.com/promptlylabs/lgtm-helm-chart/releases/download/lgtm-0.41.0/lgtm-0.41.0.tgz
+    version: 0.41.0
+  - annotations:
+      artifacthub.io/category: monitoring-logging
       artifacthub.io/license: Apache-2.0
       artifacthub.io/links: |
         - name: source
@@ -4050,4 +4138,4 @@ entries:
     urls:
     - https://github.com/promptlylabs/lgtm-helm-chart/releases/download/lgtm-0.1.0/lgtm-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-23T15:06:17.015992128Z"
+generated: "2026-11-29T17:02:59.874620148Z"
