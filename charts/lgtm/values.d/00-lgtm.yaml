@@ -26,6 +26,21 @@ lgtm:
   # metric/profile correlations), provisioned via the datasources sidecar.
   datasources:
     enabled: true
+    tempo:
+      # Trace → logs link on every span (Tempo's tracesToLogsV2), ±1h around it.
+      tracesToLogs:
+        # traceId — search Loki for the trace id itself (`query` below). Works
+        #   for any trace, with or without k8s resource attributes, as long as
+        #   the trace id appears in the log line.
+        # tags — the pre-0.41 behaviour: filter on the span's
+        #   k8s.namespace.name / k8s.pod.name, mapped to Loki's
+        #   k8s_namespace_name / k8s_pod_name. Traces without those attributes
+        #   get no link.
+        mode: traceId
+        # LogQL run for mode traceId, in plain Grafana syntax — write a single
+        # $, the chart escapes it for the provisioning file. Grafana fills in
+        # ${__trace.traceId} (also ${__span.spanId}, ${__tags}).
+        query: '{service_name=~".+"} |= "${__trace.traceId}"'
 
   # Dashboards shipped with the chart, provisioned via the dashboards sidecar:
   # OTel-native infrastructure views plus first-party component
