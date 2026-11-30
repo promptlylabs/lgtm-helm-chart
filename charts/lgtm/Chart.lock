@@ -1,21 +1,21 @@
 dependencies:
 - name: kube-prometheus-stack
   repository: https://prometheus-community.github.io/helm-charts
-  version: 93.3.0
+  version: 93.9.0
 - name: grafana
   repository: https://grafana-community.github.io/helm-charts
-  version: 14.4.1
+  version: 14.5.0
 - name: loki
   repository: https://grafana-community.github.io/helm-charts
-  version: 21.2.3
+  version: 21.4.3
 - name: tempo
   repository: https://grafana-community.github.io/helm-charts
   version: 3.2.1
 - name: pyroscope
   repository: https://grafana.github.io/helm-charts
-  version: 2.4.3
+  version: 2.4.4
 - name: opentelemetry-operator
   repository: https://open-telemetry.github.io/opentelemetry-helm-charts
-  version: 0.129.0
-digest: sha256:93d45007c0e074633ebcccbe516147b5ad060870f9149dbd9b5a17380098f381
-generated: "2026-11-23T14:58:07.179607787Z"
+  version: 0.129.1
+digest: sha256:319b2f666f9f842ab9a2a8597f7ad0051b2d82903d92b0719bfb4757d0fe83a7
+generated: "2026-11-30T02:13:17.512049937Z"
