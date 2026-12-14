@@ -6,7 +6,7 @@ description: >-
   operator-managed collectors, with correlated datasources and OTel-native
   dashboards included. One install per cluster.
 type: application
-version: 0.43.0
+version: 0.44.0
 # The stack has no single app version; each component carries its own.
 appVersion: "2026.06"
 kubeVersion: ">=1.25.0-0"
@@ -37,13 +37,13 @@ dependencies:
   # https://artifacthub.io/packages/helm/grafana-community/grafana
   # (chart moved from grafana.github.io to grafana-community in January 2026)
   - name: grafana
-    version: 14.6.1
+    version: 14.7.1
     repository: https://grafana-community.github.io/helm-charts
     condition: grafana.enabled
   # https://artifacthub.io/packages/helm/grafana-community/loki
   # (chart moved to grafana-community in March 2026; grafana.github.io 7.x is GEL-only)
   - name: loki
-    version: 21.6.4
+    version: 21.6.6
     repository: https://grafana-community.github.io/helm-charts
     condition: loki.enabled
   # https://artifacthub.io/packages/helm/grafana-community/tempo — single-binary chart
@@ -53,12 +53,12 @@ dependencies:
     condition: tempo.enabled
   # https://artifacthub.io/packages/helm/grafana/pyroscope — NOT migrated, still grafana.github.io
   - name: pyroscope
-    version: 2.4.4
+    version: 2.5.1
     repository: https://grafana.github.io/helm-charts
     condition: pyroscope.enabled
   # https://artifacthub.io/packages/helm/opentelemetry-helm/opentelemetry-operator
   - name: opentelemetry-operator
-    version: 0.129.3
+    version: 0.130.0
     repository: https://open-telemetry.github.io/opentelemetry-helm-charts
     condition: opentelemetry-operator.enabled
 annotations:
