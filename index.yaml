@@ -4,6 +4,93 @@ entries:
   - annotations:
       artifacthub.io/category: monitoring-logging
       artifacthub.io/changes: |
+        - kind: changed
+          description: >-
+            OpenTelemetry Operator 0.165 no longer serves the
+            opentelemetry.io/v1alpha1 OpenTelemetryCollector API. The collectors in
+            this chart already use v1beta1; move any OpenTelemetryCollector
+            manifests of your own to v1beta1 before upgrading.
+        - kind: changed
+          description: >-
+            The operator's default .NET auto-instrumentation image no longer
+            supports .NET 8 and 9. Workloads on those versions need an older image
+            in spec.dotnet.image of their Instrumentation resource.
+        - kind: removed
+          description: >-
+            The node collector no longer disables the kubeletstats attributes
+            aws.volume.id, fs.type, gce.pd.name, glusterfs.endpoints.name,
+            glusterfs.path and partition: collector 0.164 removed them and refuses
+            to start when they are configured. If collectors.image pins an older
+            collector, it reports them again.
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/links: |
+        - name: source
+          url: https://github.com/promptlylabs/lgtm-helm-chart
+        - name: support
+          url: https://github.com/promptlylabs/lgtm-helm-chart/issues
+      artifacthub.io/signKey: |
+        fingerprint: "B0E0D6CBC8F4077B7A29568708FCD164BF5D41C8"
+        url: https://promptlylabs.github.io/lgtm-helm-chart/pgp_keys.asc
+    apiVersion: v2
+    appVersion: "2026.06"
+    created: "2026-12-23T13:49:26.475420944Z"
+    dependencies:
+    - condition: kube-prometheus-stack.enabled
+      name: kube-prometheus-stack
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 93.11.1
+    - condition: grafana.enabled
+      name: grafana
+      repository: https://grafana-community.github.io/helm-charts
+      version: 15.1.0
+    - condition: loki.enabled
+      name: loki
+      repository: https://grafana-community.github.io/helm-charts
+      version: 21.6.7
+    - condition: tempo.enabled
+      name: tempo
+      repository: https://grafana-community.github.io/helm-charts
+      version: 3.2.2
+    - condition: pyroscope.enabled
+      name: pyroscope
+      repository: https://grafana.github.io/helm-charts
+      version: 2.5.1
+    - condition: opentelemetry-operator.enabled
+      name: opentelemetry-operator
+      repository: https://open-telemetry.github.io/opentelemetry-helm-charts
+      version: 0.131.0
+    description: An opinionated observability stack — Loki, Grafana, Tempo, Prometheus
+      and Pyroscope in single-binary mode, collected OpenTelemetry-natively by operator-managed
+      collectors, with correlated datasources and OTel-native dashboards included.
+      One install per cluster.
+    digest: 27cf4e353f769852f47b87747f8e97f07533a33349cd5cdd147d7b26ff8f0f6b
+    home: https://github.com/promptlylabs/lgtm-helm-chart
+    icon: https://promptlylabs.github.io/lgtm-helm-chart/logo.png
+    keywords:
+    - observability
+    - lgtm
+    - loki
+    - grafana
+    - tempo
+    - prometheus
+    - pyroscope
+    - opentelemetry
+    - profiling
+    - tracing
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: Promptly Labs
+      url: https://github.com/promptlylabs
+    name: lgtm
+    sources:
+    - https://github.com/promptlylabs/lgtm-helm-chart
+    type: application
+    urls:
+    - https://github.com/promptlylabs/lgtm-helm-chart/releases/download/lgtm-0.45.0/lgtm-0.45.0.tgz
+    version: 0.45.0
+  - annotations:
+      artifacthub.io/category: monitoring-logging
+      artifacthub.io/changes: |
         - kind: security
           description: >-
             Grafana chart 15 fixes a leak of the Grafana admin credentials
@@ -4399,4 +4486,4 @@ entries:
     urls:
     - https://github.com/promptlylabs/lgtm-helm-chart/releases/download/lgtm-0.1.0/lgtm-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-23T13:40:20.282030352Z"
+generated: "2026-12-23T13:49:26.47570091Z"
