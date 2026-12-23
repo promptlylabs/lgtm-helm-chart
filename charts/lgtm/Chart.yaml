@@ -6,7 +6,7 @@ description: >-
   operator-managed collectors, with correlated datasources and OTel-native
   dashboards included. One install per cluster.
 type: application
-version: 0.44.1
+version: 0.45.0
 # The stack has no single app version; each component carries its own.
 appVersion: "2026.06"
 kubeVersion: ">=1.25.0-0"
@@ -78,19 +78,21 @@ annotations:
   # automated (Renovate, ADR-0008). ArtifactHub shows the list for whichever
   # version carries it, so the release after such a one drops it again.
   artifacthub.io/changes: |
-    - kind: security
-      description: >-
-        Grafana chart 15 fixes a leak of the Grafana admin credentials
-        (GHSA-w924-56xw-8jfv, high). The provisioning sidecars sent them with
-        every request, including downloads of *.url keys, and this chart watches
-        labelled ConfigMaps in all namespaces. Upgrade, and rotate the admin
-        password if untrusted users can create ConfigMaps or Secrets in any
-        namespace.
-      links:
-        - name: GHSA-w924-56xw-8jfv
-          url: https://github.com/grafana-community/helm-charts/security/advisories/GHSA-w924-56xw-8jfv
     - kind: changed
       description: >-
-        Setting REQ_USERNAME or REQ_PASSWORD (or their _FILE variants) in
-        grafana.sidecar.<type>.env or envValueFrom now fails the render. Use
-        GRAFANA_API_USERNAME and GRAFANA_API_PASSWORD instead.
+        OpenTelemetry Operator 0.165 no longer serves the
+        opentelemetry.io/v1alpha1 OpenTelemetryCollector API. The collectors in
+        this chart already use v1beta1; move any OpenTelemetryCollector
+        manifests of your own to v1beta1 before upgrading.
+    - kind: changed
+      description: >-
+        The operator's default .NET auto-instrumentation image no longer
+        supports .NET 8 and 9. Workloads on those versions need an older image
+        in spec.dotnet.image of their Instrumentation resource.
+    - kind: removed
+      description: >-
+        The node collector no longer disables the kubeletstats attributes
+        aws.volume.id, fs.type, gce.pd.name, glusterfs.endpoints.name,
+        glusterfs.path and partition: collector 0.164 removed them and refuses
+        to start when they are configured. If collectors.image pins an older
+        collector, it reports them again.
