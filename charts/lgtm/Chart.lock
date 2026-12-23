@@ -7,15 +7,15 @@ dependencies:
   version: 15.1.0
 - name: loki
   repository: https://grafana-community.github.io/helm-charts
-  version: 21.6.4
+  version: 21.6.7
 - name: tempo
   repository: https://grafana-community.github.io/helm-charts
-  version: 3.2.1
+  version: 3.2.2
 - name: pyroscope
   repository: https://grafana.github.io/helm-charts
-  version: 2.4.4
+  version: 2.5.1
 - name: opentelemetry-operator
   repository: https://open-telemetry.github.io/opentelemetry-helm-charts
-  version: 0.129.3
-digest: sha256:c547b7358226c175a458acdf0212d4dc2bbc782c744e5efbb920113752a27b83
-generated: "2026-12-23T13:32:04.418175531Z"
+  version: 0.131.0
+digest: sha256:1b7031a4066f97258f995fd078c0b1dc2f5cb6cf4f34ba7159491441021a356d
+generated: "2026-12-23T13:40:36.946597467Z"
