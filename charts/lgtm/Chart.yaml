@@ -78,22 +78,19 @@ annotations:
   # automated (Renovate, ADR-0008). ArtifactHub shows the list for whichever
   # version carries it, so the release after such a one drops it again.
   artifacthub.io/changes: |
+    - kind: security
+      description: >-
+        Grafana chart 15 fixes a leak of the Grafana admin credentials
+        (GHSA-w924-56xw-8jfv, high). The provisioning sidecars sent them with
+        every request, including downloads of *.url keys, and this chart watches
+        labelled ConfigMaps in all namespaces. Upgrade, and rotate the admin
+        password if untrusted users can create ConfigMaps or Secrets in any
+        namespace.
+      links:
+        - name: GHSA-w924-56xw-8jfv
+          url: https://github.com/grafana-community/helm-charts/security/advisories/GHSA-w924-56xw-8jfv
     - kind: changed
       description: >-
-        Grafana's Tempo trace-to-logs link now searches Loki for the trace id
-        ({service_name=~".+"} |= "<trace id>", span time ±1h) instead of
-        filtering on k8s.namespace.name / k8s.pod.name, so traces without k8s
-        resource attributes link to their logs too. To restore the previous
-        link, set lgtm.datasources.tempo.tracesToLogs.mode: tags.
-    - kind: added
-      description: >-
-        lgtm.datasources.tempo.tracesToLogs.mode (traceId | tags) and
-        lgtm.datasources.tempo.tracesToLogs.query (the LogQL for mode traceId,
-        in plain Grafana syntax; the chart escapes $).
-    - kind: fixed
-      description: >-
-        Log-to-trace links for logs that carry the trace id only in the line.
-        A new Loki derived field, "TraceID (line)", reads JSON ("trace_id",
-        "traceId") and logfmt (trace_id=, traceID=) ids next to the existing
-        trace_id label field. A line that matches both shows two View Trace
-        links: the Loki plugin cannot merge a label and a line matcher.
+        Setting REQ_USERNAME or REQ_PASSWORD (or their _FILE variants) in
+        grafana.sidecar.<type>.env or envValueFrom now fails the render. Use
+        GRAFANA_API_USERNAME and GRAFANA_API_PASSWORD instead.
