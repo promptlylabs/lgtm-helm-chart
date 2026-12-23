@@ -388,14 +388,24 @@ jobs:
           # without_type_suffix). Miss it on one CR and its self-metrics land
           # under a disjoint set of names, so every counter-based rule and
           # dashboard panel silently covers the other collector only.
-          collectors=$(curl -fsS --get localhost:19090/api/v1/query \
-            --data-urlencode 'query=count by (job) (otelcol_process_uptime_seconds_total)' \
-            | python3 -c 'import json,sys; print(" ".join(sorted(r["metric"].get("job","") for r in json.load(sys.stdin)["data"]["result"])))')
-          for c in otel-node-collector otel-cluster-collector; do
-            case " $collectors " in
-              *" $c "*) ;;
-              *) fail "$c reports no otelcol_process_uptime_seconds_total (got: '$collectors'). Check without_units/without_type_suffix on its telemetry reader" ;;
-            esac
+          #
+          # Polled like the checks around it: the two collectors deliver their
+          # first self-metrics independently, so a single sample can land after
+          # one has reported and before the other has. Fails on the last attempt.
+          for i in $(seq 1 12); do
+            collectors=$(curl -fsS --get localhost:19090/api/v1/query \
+              --data-urlencode 'query=count by (job) (otelcol_process_uptime_seconds_total)' \
+              | python3 -c 'import json,sys; print(" ".join(sorted(r["metric"].get("job","") for r in json.load(sys.stdin)["data"]["result"])))')
+            missing=""
+            for c in otel-node-collector otel-cluster-collector; do
+              case " $collectors " in
+                *" $c "*) ;;
+                *) missing="$missing $c" ;;
+              esac
+            done
+            [ -z "$missing" ] && break
+            [ "$i" -lt 12 ] || fail "no otelcol_process_uptime_seconds_total from:$missing (got: '$collectors'). Check without_units/without_type_suffix on the telemetry reader"
+            sleep 10
           done
           echo "both collectors report suffixed self-metrics ($collectors)"
 
@@ -546,3 +556,11 @@ jobs:
           kubectl -n observability get pods -o wide || true
           kubectl -n observability get opentelemetrycollectors || true
           kubectl -n observability describe pods | grep -A5 'Events:' | head -80 || true
+          # A config the collector rejects shows up only in its own log, and a
+          # crashlooping pod may have nothing in the current container yet.
+          for w in ds/otel-node-collector-collector statefulset/otel-cluster-collector-collector; do
+            echo "── $w (previous container)"
+            kubectl -n observability logs $w --previous --tail=40 || true
+            echo "── $w"
+            kubectl -n observability logs $w --tail=40 || true
+          done
