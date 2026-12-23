@@ -181,20 +181,6 @@ spec:
         extra_metadata_labels:
           - container.id
           - k8s.volume.type
-        # Deprecated attributes warn when left enabled
-        resource_attributes:
-          aws.volume.id:
-            enabled: false
-          fs.type:
-            enabled: false
-          gce.pd.name:
-            enabled: false
-          glusterfs.endpoints.name:
-            enabled: false
-          glusterfs.path:
-            enabled: false
-          partition:
-            enabled: false
         # Cardinality control: only metrics the shipped dashboards use.
         # Working-set memory is tracked instead of usage/rss (page-cache
         # inflation); gauges instead of cumulative counters; derivable
