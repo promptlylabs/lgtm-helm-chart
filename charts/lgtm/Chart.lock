@@ -4,7 +4,7 @@ dependencies:
   version: 93.11.1
 - name: grafana
   repository: https://grafana-community.github.io/helm-charts
-  version: 14.6.1
+  version: 15.1.0
 - name: loki
   repository: https://grafana-community.github.io/helm-charts
   version: 21.6.4
@@ -17,5 +17,5 @@ dependencies:
 - name: opentelemetry-operator
   repository: https://open-telemetry.github.io/opentelemetry-helm-charts
   version: 0.129.3
-digest: sha256:2129b6d09034f67ae5a3fdc24bdbb9ba49dd099f458f535a8aa01066f13ed01d
-generated: "2026-12-07T01:47:40.406700085Z"
+digest: sha256:c547b7358226c175a458acdf0212d4dc2bbc782c744e5efbb920113752a27b83
+generated: "2026-12-23T13:32:04.418175531Z"
