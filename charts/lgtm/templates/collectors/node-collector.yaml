@@ -105,7 +105,7 @@ spec:
         directory: /var/lib/otelcol/queue
     {{- end }}
     receivers:
-      # OTLP — application traces; apps send to
+      # OTLP — application traces, metrics and logs; apps send to
       # otel-node-collector-collector.<namespace>.svc:4317 (gRPC) / :4318 (HTTP)
       otlp:
         protocols:
@@ -281,7 +281,7 @@ spec:
         {{- end }}
       {{- end }}
 
-      # Pod/namespace metadata enrichment for logs and traces
+      # Pod/namespace metadata enrichment for logs, traces and pushed metrics
       k8s_attributes:
         auth_type: serviceAccount
         extract:
@@ -317,18 +317,19 @@ spec:
       # body that starts with { but is not valid JSON. ignore logs the error and
       # continues to the next statement — the same forgiveness the filelog
       # parser's on_error: send provided.
+      # Records pushed over OTLP can bring IDs of their own; those are kept.
       transform/trace_context:
         error_mode: ignore
         log_statements:
           - context: log
             statements:
               {{- if .Values.collectors.node.flattenJsonLogBodies }}
-              - set(trace_id.string, attributes["traceId"]) where attributes["traceId"] != nil
-              - set(span_id.string, attributes["spanId"]) where attributes["spanId"] != nil
+              - set(trace_id.string, attributes["traceId"]) where attributes["traceId"] != nil and trace_id == TraceID(0x00000000000000000000000000000000)
+              - set(span_id.string, attributes["spanId"]) where attributes["spanId"] != nil and span_id == SpanID(0x0000000000000000)
               {{- else }}
-              - merge_maps(cache, ParseJSON(body), "upsert") where IsMatch(body, "^\\{")
-              - set(trace_id.string, cache["traceId"]) where cache["traceId"] != nil
-              - set(span_id.string, cache["spanId"]) where cache["spanId"] != nil
+              - merge_maps(cache, ParseJSON(body), "upsert") where IsString(body) and IsMatch(body, "^\\{")
+              - set(trace_id.string, cache["traceId"]) where cache["traceId"] != nil and trace_id == TraceID(0x00000000000000000000000000000000)
+              - set(span_id.string, cache["spanId"]) where cache["spanId"] != nil and span_id == SpanID(0x0000000000000000)
               {{- end }}
 
       resource:
@@ -404,8 +405,14 @@ spec:
           receivers: [hostmetrics, prometheus, kubeletstats]
           processors: [memory_limiter{{- if .Values.collectors.resourceDetection.detectors }}, resourcedetection{{- end }}, resource]
           exporters: [otlp_http/metrics, debug]
+        # Metrics that applications push. A pipeline of their own, because only
+        # these get Kubernetes attributes from the pod that sent them.
+        metrics/otlp:
+          receivers: [otlp]
+          processors: [memory_limiter, k8s_attributes, resource]
+          exporters: [otlp_http/metrics]
         logs:
-          receivers: [filelog]
+          receivers: [filelog, otlp]
           processors: [memory_limiter, k8s_attributes, transform/trace_context, resource]
           exporters: [otlp_http/loki]
         traces:

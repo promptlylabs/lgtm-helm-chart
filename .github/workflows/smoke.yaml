@@ -238,6 +238,16 @@ jobs:
             \"name\":\"smoke-span\",\"kind\":2,\"startTimeUnixNano\":\"$START\",\"endTimeUnixNano\":\"$NOW\",
             \"attributes\":[{\"key\":\"http.method\",\"value\":{\"stringValue\":\"GET\"}}]}]}]}]}" \
             || fail "node collector rejected the OTLP test span"
+          # Applications push all three signals to the same endpoint. The receiver
+          # refuses a signal that no pipeline takes, so sending already tells.
+          curl -fsS -X POST localhost:14318/v1/metrics -H 'Content-Type: application/json' -d "{
+            \"resourceMetrics\":[{\"resource\":{\"attributes\":[{\"key\":\"service.name\",\"value\":{\"stringValue\":\"smoke-test\"}}]},
+            \"scopeMetrics\":[{\"metrics\":[{\"name\":\"smoke.metric\",\"gauge\":{\"dataPoints\":[{\"timeUnixNano\":\"$NOW\",\"asDouble\":1}]}}]}]}]}" \
+            || fail "node collector rejected the OTLP test metric"
+          curl -fsS -X POST localhost:14318/v1/logs -H 'Content-Type: application/json' -d "{
+            \"resourceLogs\":[{\"resource\":{\"attributes\":[{\"key\":\"service.name\",\"value\":{\"stringValue\":\"smoke-test\"}}]},
+            \"scopeLogs\":[{\"logRecords\":[{\"timeUnixNano\":\"$NOW\",\"body\":{\"stringValue\":\"smoke log\"}}]}]}]}" \
+            || fail "node collector rejected the OTLP test log"
 
           kubectl -n observability port-forward svc/tempo 13200:3200 >/dev/null 2>&1 &
           sleep 3
@@ -262,6 +272,17 @@ jobs:
           done
           [ "$found" -eq 1 ] || fail "no OTel host metrics arrived in Prometheus"
           echo "metrics OK ($n series)"
+
+          # ── application metrics: pushed over OTLP → Prometheus ────────────
+          found=0
+          for i in $(seq 1 24); do
+            n=$(curl -fsS 'localhost:19090/api/v1/query' --data-urlencode 'query=count(last_over_time({"smoke.metric", job="smoke-test"}[10m]))' \
+              | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["data"]["result"]))' || echo 0)
+            if [ "$n" -gt 0 ]; then found=1; break; fi
+            sleep 5
+          done
+          [ "$found" -eq 1 ] || fail "the test metric never arrived in Prometheus"
+          echo "application metrics OK"
 
           # ── control plane: apiserver ServiceMonitor → cluster collector ──
           # The kube-prometheus-stack apiserver monitor authenticates with a
@@ -308,6 +329,18 @@ jobs:
           done
           [ "$found" -eq 1 ] || fail "no container logs arrived in Loki"
           echo "logs OK"
+
+          # ── application logs: pushed over OTLP → Loki ─────────────────────
+          found=0
+          for i in $(seq 1 24); do
+            n=$(curl -fsS -G 'localhost:13100/loki/api/v1/query_range' \
+              --data-urlencode 'query={service_name="smoke-test"}' --data-urlencode 'limit=1' \
+              | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["data"]["result"]))' || echo 0)
+            if [ "$n" -gt 0 ]; then found=1; break; fi
+            sleep 5
+          done
+          [ "$found" -eq 1 ] || fail "the test log never arrived in Loki"
+          echo "application logs OK"
 
           # ── grafana: sidecars provisioned the datasources + dashboards ───
           GP=$(kubectl -n observability get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d)
