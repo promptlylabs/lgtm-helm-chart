@@ -724,6 +724,13 @@ kube-prometheus-stack:
       podMonitorSelector:
         matchLabels:
           prometheus.io/scrape: "false-disabled"
+      # Without these, Prometheus itself scrapes the ones labelled release: <name>.
+      probeSelector:
+        matchLabels:
+          prometheus.io/scrape: "false-disabled"
+      scrapeConfigSelector:
+        matchLabels:
+          prometheus.io/scrape: "false-disabled"
 
   # All alerting is Grafana-managed.
   alertmanager:

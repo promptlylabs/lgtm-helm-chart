@@ -67,6 +67,20 @@ spec:
       podMonitorSelector:
         matchLabels:
           opentelemetry.io/scope: cluster
+      # Probe and ScrapeConfig targets usually have no node, so the node
+      # collector's per-node strategy could not place them. They are all scraped
+      # here, except scope=observability when a meta stack takes those.
+      {{- range $selector := list "probeSelector" "scrapeConfigSelector" }}
+      {{- if $.Values.lgtm.metaMonitoring.enabled }}
+      {{ $selector }}:
+        matchExpressions:
+          - key: opentelemetry.io/scope
+            operator: NotIn
+            values: [observability]
+      {{- else }}
+      {{ $selector }}: {}
+      {{- end }}
+      {{- end }}
       {{- if .Values.collectors.targetAllocator.secretNamespaces }}
       # Namespaces the allocator watches Secrets in, for the monitors it selects
       # that reference one. Left unset by default (the operator then scopes the

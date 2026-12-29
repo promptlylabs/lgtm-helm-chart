@@ -300,6 +300,38 @@ jobs:
           [ "$found" -eq 1 ] || fail "no apiserver metrics arrived in Prometheus — is the cluster allocator masking the monitor's token?"
           echo "apiserver metrics OK ($n series)"
 
+          # ── Probe and ScrapeConfig → cluster collector ────────────────────
+          # Both point at Loki's /metrics, and carry the label by which Prometheus
+          # would select them itself: each must be scraped once, by the collector.
+          kubectl -n observability apply -f - <<'YAML'
+          apiVersion: monitoring.coreos.com/v1
+          kind: Probe
+          metadata: {name: smoke, labels: {release: lgtm}}
+          spec:
+            prober: {url: "loki.observability.svc:3100", path: /metrics}
+            targets: {staticConfig: {static: [smoke-target]}}
+          ---
+          apiVersion: monitoring.coreos.com/v1alpha1
+          kind: ScrapeConfig
+          metadata: {name: smoke, labels: {release: lgtm}}
+          spec:
+            staticConfigs: [{targets: ["loki.observability.svc:3100"]}]
+          YAML
+          for job in probe/observability/smoke scrapeConfig/observability/smoke; do
+            found=0
+            for i in $(seq 1 36); do
+              n=$(curl -fsS 'localhost:19090/api/v1/query' --data-urlencode "query=sum(up{job=\"$job\"})" \
+                | python3 -c 'import json,sys; r=json.load(sys.stdin)["data"]["result"]; print(int(float(r[0]["value"][1])) if r else 0)' || echo 0)
+              if [ "$n" -gt 0 ]; then found=1; break; fi
+              sleep 5
+            done
+            [ "$found" -eq 1 ] || fail "$job was never scraped"
+            n=$(curl -fsS 'localhost:19090/api/v1/query' --data-urlencode "query=count(up{job=\"$job\"})" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["result"][0]["value"][1])')
+            [ "$n" -eq 1 ] || fail "$job is scraped $n times"
+          done
+          echo "Probe and ScrapeConfig OK"
+
           # ── span-metrics: Tempo metrics-generator → Prometheus ────────────
           # The SERVER test span above flows through Tempo's metrics-generator,
           # which remote-writes RED metrics. Asserts that path works end to end
@@ -544,6 +576,16 @@ jobs:
             exit 1
           fi
           echo "memory limiter follows the limit"
+
+          # ADR-0005: Prometheus only stores. Checked here and not right after
+          # creating the Probe and ScrapeConfig above, to give it time to load them.
+          n=$(kubectl get --raw '/api/v1/namespaces/observability/services/prom-stack-prometheus:9090/proxy/api/v1/targets?state=active' \
+            | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["data"]["activeTargets"]))')
+          if [ "$n" -ne 0 ]; then
+            echo "::error::Prometheus scrapes $n targets itself, so they are collected twice"
+            exit 1
+          fi
+          echo "Prometheus has no targets of its own"
 
           # ADR-0014: the target allocators are separate Deployments whose health
           # never reaches the OpenTelemetryCollector CR status, so a crashloop
