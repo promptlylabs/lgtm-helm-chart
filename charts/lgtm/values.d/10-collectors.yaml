@@ -229,8 +229,8 @@ collectors:
     #
     # The default is adequate ONLY for small target sets. Real datapoint from a
     # modest 3-node production cluster: the CLUSTER allocator, which selects just
-    # the scope=cluster monitors, sits at 52Mi against this 64Mi limit — 81%
-    # utilisation with no headroom; the NODE allocator, which selects every other
+    # the scope=cluster monitors (no Probes or ScrapeConfigs there), sits at 52Mi,
+    # which is why its limit is 128Mi; the NODE allocator, which selects every other
     # monitor in the cluster (19 target groups there), OOMKills at 64Mi outright.
     # Raise limits.memory if you run more than a handful of monitors. Note an
     # OOMKilling allocator is easy to miss: it is a separate pod whose health is
@@ -282,13 +282,14 @@ collectors:
       fsGroup: 10001
     securityContext: {}
     # Target allocator sizing — see collectors.node.targetAllocator.resources for
-    # what drives it. This allocator selects only the scope=cluster monitors, so
-    # its target set is the small case: 52Mi of this 64Mi limit on the cluster
-    # referenced there.
+    # what drives it. This allocator selects the scope=cluster monitors (52Mi on
+    # the cluster referenced there) and all Probes and ScrapeConfigs. On an idle
+    # kind cluster, 50 Probes with 5 targets each added about 12Mi, and 200 got it
+    # OOMKilled at 64Mi. That also stops the apiserver and CoreDNS scrapes.
     targetAllocator:
       resources:
         limits:
-          memory: 64Mi
+          memory: 128Mi
         requests:
           cpu: 5m
           memory: 32Mi

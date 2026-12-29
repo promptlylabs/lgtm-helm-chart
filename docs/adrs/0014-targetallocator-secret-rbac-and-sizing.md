@@ -4,7 +4,7 @@ type: adr
 title: Target allocator secret RBAC scope and overridable sizing
 status: accepted
 created: 2026-08-21
-updated: 2026-08-21
+updated: 2026-12-29
 owners: [ca-moes]
 visibility: internal
 audience: [platform-engineer]
@@ -160,3 +160,24 @@ future operator makes the secrets informer cluster-scoped by default, the namesp
 insufficient and the crashloop returns. The smoke-test assertions on allocator restart count and
 `secrets is forbidden` are what catch that on a dependency bump — that gate is the reason this ADR
 treats the test change as part of the decision rather than a nicety.
+
+## Addendum (2026-12-29) — `128Mi` for the cluster allocator
+
+Since chart 0.51.0 the cluster allocator also selects all Probes and ScrapeConfigs (ADR-0005), so it
+no longer has the smallest target set. We raise its default limit to `128Mi`. The request stays at
+`32Mi`, so no install reserves more memory than before. The node allocator keeps `64Mi`.
+
+Anonymous memory of the cluster allocator on an idle kind cluster (operator 0.165.0), with Probes of
+5 targets each:
+
+| Probes | limit `64Mi` | limit `128Mi` |
+|---|---|---|
+| 0 | 23Mi | 24Mi |
+| 50 | 35Mi | 39Mi |
+| 100 | 47Mi | 58Mi |
+| 200 | OOMKilled, crashloop | 46Mi, peak 58Mi |
+
+The two columns differ because the operator sets `GOMEMLIMIT` to the limit, so Go collects garbage
+less often when there is more room. At `64Mi`, 50 Probes cost about 12Mi. The production cluster in
+the context above already used 52Mi without any, so about 50 Probes would have used up its limit.
+An OOMKilled cluster allocator also stops the apiserver and CoreDNS scrapes.
