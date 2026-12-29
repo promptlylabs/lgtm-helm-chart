@@ -63,11 +63,11 @@ spec:
             - x-faro-session-id
 
     processors:
-      # ~80% of the 256Mi limit
+      # Percentages of the container's limits.memory, as in the node collector.
       memory_limiter:
         check_interval: 1s
-        limit_mib: 200
-        spike_limit_mib: 64
+        limit_percentage: 80
+        spike_limit_percentage: 20
 
       # service.name must match the backend's OTEL_SERVICE_NAME for
       # frontend↔backend correlation in Grafana.

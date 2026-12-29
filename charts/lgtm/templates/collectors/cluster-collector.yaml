@@ -162,11 +162,13 @@ spec:
       {{- end }}
 
     processors:
-      # Must be first in every pipeline (fail-safe); ~80% of the 512Mi limit
+      # Must be first in every pipeline (fail-safe). Percentages of the
+      # container's limits.memory, as in the node collector: data is refused
+      # from 60% on (limit minus spike).
       memory_limiter:
         check_interval: 1s
-        limit_mib: 400
-        spike_limit_mib: 128
+        limit_percentage: 80
+        spike_limit_percentage: 20
 
       resource:
         attributes:

@@ -529,9 +529,10 @@ collectors:
       #   method: HEAD
       #   tls:
       #     server_name_override: grafana.example.com
+    # The memory limiter follows limits.memory: it refuses data from 60% of it on.
     resources:
       limits:
-        memory: 384Mi
+        memory: 512Mi
       requests:
         cpu: 50m
         memory: 192Mi
