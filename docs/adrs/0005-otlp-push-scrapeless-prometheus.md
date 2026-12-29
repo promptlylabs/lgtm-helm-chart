@@ -4,7 +4,7 @@ type: adr
 title: OTLP-push telemetry with a scrape-less, storage-only Prometheus
 status: accepted
 created: 2026-06-12
-updated: 2026-07-02
+updated: 2026-12-29
 owners: [ca-moes]
 visibility: internal
 audience: [platform-engineer]
@@ -87,3 +87,22 @@ collector's target-allocator selector is keyed on `lgtm.metaMonitoring.enabled`:
 Because the label is applied either way, moving between the two modes is just this flag — no
 re-labelling. This changed the default from the original addendum, where `scope: observability`
 was scraped by neither in-cluster collector.
+
+## Addendum (2026-12-29) — Probes and ScrapeConfigs
+
+The decision above names only ServiceMonitors and PodMonitors. Until chart 0.51.0 the collectors
+ignored `Probe` and `ScrapeConfig` resources, because an allocator selects neither kind without a
+selector for it. The bundled Prometheus did select them, but only those labelled
+`release: <release name>`, so it was not the scrape-less store this ADR describes.
+
+- **The cluster collector scrapes all Probes and ScrapeConfigs**, from any namespace and with no
+  labels needed. The node collector is not an option: these targets usually have no node, and its
+  `per-node` strategy does not assign such targets.
+- **The bundled Prometheus selects neither kind.** Its selectors are pinned to the same
+  never-matching label as those for ServiceMonitors and PodMonitors.
+- **`scope: observability` works as it does for monitors.** With `lgtm.metaMonitoring.enabled`, Probes
+  and ScrapeConfigs with that label are left to the meta stack. `scope: cluster` makes no difference
+  here, as they all go to the cluster collector.
+
+The cluster allocator therefore no longer selects only `scope: cluster` resources. ADR-0018 covers
+what that means for credentials.

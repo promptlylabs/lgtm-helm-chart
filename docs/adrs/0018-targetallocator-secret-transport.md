@@ -4,7 +4,7 @@ type: adr
 title: How target allocators deliver Secret-sourced credentials to the collectors
 status: accepted
 created: 2026-09-14
-updated: 2026-09-14
+updated: 2026-12-29
 owners: [ca-moes]
 visibility: internal
 audience: [platform-engineer]
@@ -146,3 +146,26 @@ the 89.2.4 → 90.0.0 chart diff, and the failure is reproduced by the smoke tes
 Medium for the NetworkPolicy's portability: kubelet probes and host-originated traffic are
 CNI-dependent under an ingress policy. The smoke run on kind is the first check; clusters whose CNI
 blocks probes can disable the policy or extend `extraIngress`.
+
+## Addendum (2026-12-29) — credentials of Probes and ScrapeConfigs
+
+This ADR accepted `allowInsecureAuthSecrets: true` on the cluster allocator because it selected only
+`scope: cluster` monitors, so that `prom-stack-prometheus-token` was the only credential it served out
+of the box. Since chart 0.51.0 it also selects every Probe and ScrapeConfig (ADR-0005), and serves
+their credentials over plain HTTP as well.
+
+**We accept this and keep the default.**
+
+- Out of the box nothing changes: the chart creates no Probes or ScrapeConfigs.
+- The allocator can only serve what it can read: Secrets in the release namespace, and in the
+  namespaces a user adds to `collectors.targetAllocator.secretNamespaces`. A Probe or ScrapeConfig
+  that references a Secret elsewhere is skipped.
+- The NetworkPolicy covers these credentials too. On a CNI that does not enforce it, any pod can read
+  them. That was already true of the token above, but these may belong to systems outside the cluster.
+
+The alternative was to require mTLS for Probes and ScrapeConfigs with credentials. The setting applies
+to the whole allocator, so masking these would also mask the token of the apiserver monitor. It would
+take a second allocator, and with it another collector, to separate the two.
+
+mTLS remains the recommended setup, and the chart README now says to enable it before creating a Probe
+or ScrapeConfig with credentials on a cluster that does not enforce NetworkPolicies.

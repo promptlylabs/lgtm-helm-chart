@@ -3,7 +3,8 @@
 #   node    — DaemonSet: OTLP ingest, hostmetrics, kubeletstats, container logs,
 #             per-node scraping of unlabelled ServiceMonitors/PodMonitors
 #   cluster — StatefulSet (1 replica): k8s_cluster + k8s_events receivers,
-#             ServiceMonitors labelled opentelemetry.io/scope: cluster
+#             ServiceMonitors labelled opentelemetry.io/scope: cluster, and
+#             all Probes and ScrapeConfigs
 #   faro    — Deployment: browser telemetry (Grafana Faro SDK), off by default
 
 collectors:
@@ -303,6 +304,9 @@ collectors:
       # ingresses. networkPolicy below narrows that to the cluster collector on
       # clusters whose CNI enforces NetworkPolicy. mTLS is the correct fix; this
       # is the stop-gap until you enable it.
+      # The same goes for the credentials of Probes and ScrapeConfigs, which this
+      # allocator selects from every namespace: those whose Secrets are in the
+      # release namespace, or in collectors.targetAllocator.secretNamespaces.
       allowInsecureAuthSecrets: true
       # mTLS between this allocator and its collector. Rendered verbatim as
       # spec.targetAllocator.mtls; when enabled it supersedes

@@ -3,8 +3,9 @@ RBAC for the collectors and their target allocators.
 
 The operator auto-creates the ServiceAccounts (named <cr-name>-collector and
 <cr-name>-targetallocator) but not the ClusterRoles/Bindings they need:
-  - target allocators discover ServiceMonitors/PodMonitors cluster-wide, and
-    read the Secrets those monitors reference (a namespaced Role, see below)
+  - target allocators discover ServiceMonitors, PodMonitors, Probes and
+    ScrapeConfigs cluster-wide, and read the Secrets those reference (a
+    namespaced Role, see below)
   - the cluster collector reads cluster state (k8sclusterreceiver) and
     events (k8seventsreceiver), and scrapes the apiserver /metrics
   - the node collector reads node stats (kubeletstats) and pod metadata
